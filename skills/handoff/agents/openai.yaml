@@ -1,0 +1,5 @@
+interface:
+  display_name: "Handoff"
+  short_description: "Write, update, or resume a handoff"
+policy:
+  allow_implicit_invocation: false
