@@ -19,6 +19,7 @@ for example `handoff-v1.0.0`.
 #### Changed
 
 - Write mode fills the **Git** table from live git state instead of running generic checks.
+- Git output stays small: only working branches are recorded or reported, never the default branch. Remote commits are a count plus the latest 5, and a clean default-branch pull is silent.
 
 ### [1.0.0] - 2026-12-11
 

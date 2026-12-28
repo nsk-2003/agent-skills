@@ -54,9 +54,9 @@ What to look for:
 - Dead ends, and anything earlier in the session (or in a previous handoff) that turned out to be wrong.
 - Topics discussed and the understanding built (how things connect, why choices were made), so the next session doesn't study it again.
 
-Fill the **Git** table from live state, not from memory. Skip this if the project isn't a git repo. For every repo this session touched, and every branch the handoff names:
+Fill the **Git** table from live state, not from memory. Skip this if the project isn't a git repo. Record working branches only: branches this session created or worked on, and branches the handoff names. Never add a row for the default branch (`main`, `master`, `develop`). For each working branch:
 
-- Run `git status --porcelain`, `git branch --show-current`, and `git log` for the commits made on the branch this session. Run `git fetch origin`, then compare the branch with `origin/<branch>`: record ahead or behind, and list remote commits that aren't local, with author and message (teammates often push review fixes to the user's branch).
+- Run `git status --porcelain`, `git branch --show-current`, and `git log` for the commits made on the branch this session. Run `git fetch origin`, then compare the branch with `origin/<branch>`: record ahead or behind. For remote commits that aren't local, record the count (`git rev-list --count HEAD..origin/<branch>`) and the latest 5 as `hash · author · message` (`git log -5 --format='%h · %an · %s' HEAD..origin/<branch>`), then "and N more". Teammates often push review fixes to the user's branch.
 - Record the base branch each branch was created from, and why it was created.
 - If `gh` works, record each PR's link, status (open, approved, changes requested, merged), and the date checked. If it doesn't, mark the PR status as not verified.
 - If the fetch fails (no VPN, no access), write "couldn't fetch, remote not checked" and carry on.
@@ -172,7 +172,7 @@ One row per repo and branch. Write `None` if the project isn't a git repo or no 
 
 | Repo | Branch | Created from, and why | Commits (hash · message) | Pushed? (ahead/behind) | PR | PR status (date checked) | Notes |
 |---|---|---|---|---|---|---|---|
-| <repo path> | <branch> | <base branch>: <reason for the branch> | `abc1234` <message> | <yes/no, +N/−N vs origin> | <link or none> | <open/approved/merged/not verified> (<YYYY-MM-DD>) | <remote commits not yet local, with author; anything else> |
+| <repo path> | <branch> | <base branch>: <reason for the branch> | `abc1234` <message> | <yes/no, +N/−N vs origin> | <link or none> | <open/approved/merged/not verified> (<YYYY-MM-DD>) | <remote commits not yet local: count, latest 5 with author; anything else> |
 
 - **Uncommitted changes:** <files, or none>
 - **Resume on:** <repo path> @ <branch>, or `none`. The next session switches to this branch (see **Git setup**).
@@ -217,7 +217,7 @@ Skip it silently if the folder isn't a git repo or has no `origin`. Do it for ea
    - No handoff, or its **Git** table is `None`, or `Resume on:` is `none`: the default branch. Find it with `git symbolic-ref --short refs/remotes/origin/HEAD` (drop the `origin/` prefix). If that fails, use whichever of `main`, `master`, `develop` exists on `origin`.
    - If the handoff's branch is gone from both local and `origin` (for example deleted after a merge), say so and use the default branch.
 4. **Switch and pull.** Run `git checkout <branch>`. If the branch exists only on `origin`, run `git checkout -b <branch> --track origin/<branch>`. Then run `git pull --ff-only origin <branch>`. If the pull can't fast-forward, report the divergence and don't merge or rebase.
-5. **Report in one or two lines:** the repo, the branch, the short HEAD hash, and ahead or behind `origin`.
+5. **Report, working branches only.** If you switched to the default branch, say nothing when it succeeds (problems from steps 1, 2 and 4 are still reported). For a working branch, say one line: `<branch> @ <short hash>, ahead/behind origin by N`.
 
 ## Resume mode
 
@@ -227,7 +227,7 @@ Skip it silently if the folder isn't a git repo or has no `origin`. Do it for ea
    - Otherwise, ask one multiple-choice question listing up to 4 handoffs, most recently updated first (recommended), each with its task folder, title, and updated date. Skip `deleted/`.
    - **No handoff exists, or the user says this is a new task:** run **Git setup** for the current repo (default branch), then work on the user's prompt. Skip the rest of this list.
 2. **Read the whole file.**
-3. **Set up git.** Run **Git setup** for each repo in the handoff's **Git** table. Then compare the result with the table and point out anything that has drifted: commits or remote commits that aren't in the table, and who pushed what since the handoff was written. If `gh` works, refresh each PR's status. If the handoff has no git details, this step is the same as a new task: default branch, fetch, pull.
+3. **Set up git.** Run **Git setup** for each repo in the handoff's **Git** table. Then compare each working branch with its table row and, in one line, point out only what drifted: commits or remote commits that aren't in the table (count, and who pushed the latest) and PR status changes. If `gh` works, refresh each PR's status. Say nothing when nothing changed. If the handoff has no git details, this step is the same as a new task: default branch, fetch, pull, and no report.
 4. **Remember the path.** A later `/handoff` in this session updates this file.
    - Read a `Parent:` or `Related:` handoff only when this file says it depends on it, or the user's prompt asks about it.
 5. **Continue.**
