@@ -5,7 +5,7 @@ argument-hint: "[resume [handoff]] [optional notes or task]"
 disable-model-invocation: true
 license: MIT
 metadata:
-  version: "1.1.0"
+  version: "1.1.1"
 ---
 
 # Handoff
@@ -216,8 +216,14 @@ Skip it silently if the folder isn't a git repo or has no `origin`. Do it for ea
    - A handoff: the branch on its `Resume on:` line.
    - No handoff, or its **Git** table is `None`, or `Resume on:` is `none`: the default branch. Find it with `git symbolic-ref --short refs/remotes/origin/HEAD` (drop the `origin/` prefix). If that fails, use whichever of `main`, `master`, `develop` exists on `origin`.
    - If the handoff's branch is gone from both local and `origin` (for example deleted after a merge), say so and use the default branch.
+   - If the handoff's branch is gone from `origin` but still exists locally, use the default branch, then do step 5.
 4. **Switch and pull.** Run `git checkout <branch>`. If the branch exists only on `origin`, run `git checkout -b <branch> --track origin/<branch>`. Then run `git pull --ff-only origin <branch>`. If the pull can't fast-forward, report the divergence and don't merge or rebase.
-5. **Report, working branches only.** If you switched to the default branch, say nothing when it succeeds (problems from steps 1, 2 and 4 are still reported). For a working branch, say one line: `<branch> @ <short hash>, ahead/behind origin by N`.
+5. **Clean up a merged branch.** Only when the handoff's branch is gone from `origin` but still exists locally. Never touch the default branch or a branch whose PR is open.
+   - Run `gh pr view <branch> --json state,headRefOid` (add `--repo <owner>/<name>` if `gh` can't tell the repo from the remote).
+   - If `state` is `MERGED` and `git rev-parse <branch>` equals `headRefOid`, nothing local was left unpushed: run `git branch -D <branch>`. `-D` is needed because a squash merge leaves the branch looking unmerged.
+   - Otherwise (not merged, tips differ, or `gh` isn't available), keep the branch and say one line, for example `kept <branch>: has local commits not in the merged PR`. Never force-delete on a guess.
+   - When you next write the handoff, record the PR as `merged` and the branch as deleted locally, and set `Resume on:` to `none`.
+6. **Report, working branches only.** If you switched to the default branch, say nothing when it succeeds (problems from steps 1, 2 and 4, and a kept branch from step 5, are still reported). For a working branch, say one line: `<branch> @ <short hash>, ahead/behind origin by N`.
 
 ## Resume mode
 

@@ -8,6 +8,12 @@ for example `handoff-v1.0.0`.
 
 ## handoff
 
+### [1.1.1] - 2026-12-28
+
+#### Added
+
+- Git setup deletes the local copy of a branch once its PR is merged and the branch is gone from `origin`. It deletes only when the local tip equals the PR's final commit, so no unpushed work is lost. Otherwise it keeps the branch and says why.
+
 ### [1.1.0] - 2026-12-28
 
 #### Added
