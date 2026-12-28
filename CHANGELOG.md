@@ -8,6 +8,13 @@ for example `handoff-v1.0.0`.
 
 ## handoff
 
+### [1.1.2] - 2026-12-28
+
+#### Changed
+
+- Fewer tokens: removed duplicated and wordy text in write mode, session IDs, file picking, writing rules and `Resume on:`.
+- Handoffs leave out empty sections instead of writing `None`. **Objective** and **Exact next step** are always kept.
+
 ### [1.1.1] - 2026-12-28
 
 #### Added

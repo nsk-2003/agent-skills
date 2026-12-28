@@ -5,7 +5,7 @@ argument-hint: "[resume [handoff]] [optional notes or task]"
 disable-model-invocation: true
 license: MIT
 metadata:
-  version: "1.1.1"
+  version: "1.1.2"
 ---
 
 # Handoff
@@ -25,7 +25,7 @@ Do the work in either mode on your own. Never ask the user what to include. The 
   - `artifacts/` holds the task's other files: drafts, trackers, patches, scratch scripts.
   - `deleted/` holds expired handoffs (see **Expired handoffs**).
 - **Filename:** `handoff-<NNN>.md`, numbered from `handoff-001.md` within each task folder. The highest number is the current handoff. Updating a handoff keeps its filename; a follow-up on the same task gets the next number. The sessions that touched a file are recorded inside it.
-- **Session IDs:** a session's `<session8>` is the first 8 characters of its ID. In Claude Code the session ID is `${CLAUDE_SESSION_ID}`. In Cursor it's the current chat's transcript ID: the newest entry in `~/.cursor/projects/<project-slug>/agent-transcripts/`. Only if neither is available, generate one (a UTC timestamp plus a short random suffix, such as `20261028T091500Z-a3f9`) and reuse it for the rest of the session. Don't add notes to the file explaining where the ID came from.
+- **Session IDs:** `<session8>` is the first 8 characters of the session ID: `${CLAUDE_SESSION_ID}` in Claude Code; in Cursor, the newest entry in `~/.cursor/projects/<project-slug>/agent-transcripts/`. If neither exists, generate one (UTC timestamp plus a short random suffix, such as `20261028T091500Z-a3f9`) and reuse it. Don't note where the ID came from.
 - **Only task folders count.** Files directly in `.handoffs/` or anywhere else aren't handoffs; ignore them.
 - **Links** between handoffs (`Parent:`, `Related:`, `Follow-ups:`, `Scope:`) use paths relative to `.handoffs/`, such as `search-index-migration/handoff-002.md`, or absolute paths for another repo.
 - **Expired handoffs:** when a handoff's work is finished, or a newer handoff has replaced it, ask the user for permission to move it to its task folder's `deleted/`. If they agree, move it yourself, then update every link to it: search `.handoffs/` (and any other repo's handoffs that link to it) for its path and fix `Parent:`, `Related:`, `Follow-ups:`, `Scope:`, and other mentions. Skip `deleted/` when listing handoffs unless the user asks for it.
@@ -34,25 +34,18 @@ Do the work in either mode on your own. Never ask the user what to include. The 
 
 ### 1. Gather everything from the session
 
-A plain `/handoff` means a complete record of the session. Detail always wins over brevity, and the user should never have to ask for "everything" or "don't miss anything".
+A plain `/handoff` means a complete record of the session. Detail wins over brevity; the user should never have to ask for "everything".
 
-Build the record in one pass. Go through the conversation message by message, from the first to the last, and put what each message contains into its section as you go: every request, answer, pasted output or screenshot, decision, question, correction, and every explanation you gave. Working this way is the completeness check, so don't add a separate review pass afterwards.
+Go through the conversation message by message and put what each contains into its template section as you go: requests, questions and answers (both directions), decisions, corrections, pasted output or screenshots, drafts, and evidence with its source. That is the completeness check; add no separate review pass.
 
-If part of the session was summarized (the conversation opens with a summary of an earlier context), read the session's transcript file first and recover the details the summary dropped. Claude Code keeps it at `~/.claude/projects/<project-slug>/<session-id>.jsonl`, and Cursor at `~/.cursor/projects/<project-slug>/agent-transcripts/<id>/<id>.jsonl` (the most recently modified one is usually the current session).
+If part of the session was summarized (the conversation opens with a summary of an earlier context), read the session's transcript file first and recover what the summary dropped. Claude Code keeps it at `~/.claude/projects/<project-slug>/<session-id>.jsonl`, Cursor at `~/.cursor/projects/<project-slug>/agent-transcripts/<id>/<id>.jsonl` (usually the most recently modified).
 
-What to look for:
+Easy to miss, so record these too:
 
-- The task, what was done, and where it stands now.
-- Every question you asked and the user's answer, plus every decision, confirmation, preference, or correction they gave.
-- Every question the user asked and the answer you gave, so the next session doesn't explain it again or contradict it.
-- Answers and decisions from other people that the user relayed (teammates, SRE, reviewers, support): who, where, when, and what they said.
-- Evidence you gathered (command output, queries, docs, screenshots, MCP results) with its source, so the next session doesn't run it again.
-- Evidence the user pasted or showed (console output, config, plans, logs, screenshots): its key lines or values and where it came from.
-- Drafts you gave the user (replies, PR descriptions, messages) and whether they were used or posted.
-- State outside the conversation: git details go in the **Git** table; also worktrees, background jobs, and scratch files (with a note on whether they'll survive).
-- What's pending, what's waiting on the user or someone else, and what's unverified. When the user says they're waiting on something (often in the `/handoff` message itself), record it under **Waiting on**, with any steps they listed for afterwards.
-- Dead ends, and anything earlier in the session (or in a previous handoff) that turned out to be wrong.
-- Topics discussed and the understanding built (how things connect, why choices were made), so the next session doesn't study it again.
+- What the user says they're waiting on (often in the `/handoff` message), under **Waiting on**, with the steps they listed for afterwards.
+- Answers and decisions other people gave that the user relayed: who, where, when, what.
+- Dead ends, and anything earlier in the session or in a previous handoff that turned out wrong.
+- Worktrees, background jobs, and scratch files, and whether they'll survive.
 
 Fill the **Git** table from live state, not from memory. Skip this if the project isn't a git repo. Record working branches only: branches this session created or worked on, and branches the handoff names. Never add a row for the default branch (`main`, `master`, `develop`). For each working branch:
 
@@ -60,9 +53,9 @@ Fill the **Git** table from live state, not from memory. Skip this if the projec
 - Record the base branch each branch was created from, and why it was created.
 - If `gh` works, record each PR's link, status (open, approved, changes requested, merged), and the date checked. If it doesn't, mark the PR status as not verified.
 - If the fetch fails (no VPN, no access), write "couldn't fetch, remote not checked" and carry on.
-- Set the `Resume on:` line (see the template). Use `none` when no branch is needed, for example when the branch is merged and deleted.
+- Set the `Resume on:` line (see the template).
 
-If the user passed notes, use them to shape **Objective** and **Exact next step**. Fill in every other section anyway.
+If the user passed notes, use them to shape **Objective** and **Exact next step**. Fill in every other section that has content anyway.
 
 ### 2. Pick the file
 
@@ -72,10 +65,10 @@ List the handoffs in the task folders of `.handoffs/` (skipping `artifacts/` and
 - **This session already wrote or updated a handoff:** update that same file. Don't ask.
 - **The user's notes ask for a separate, new, or follow-up file** (or one in another repo): create a follow-up handoff linked to the handoff they name, or to the one this session resumed from. Don't ask.
 - **Otherwise:** ask one multiple-choice question (AskUserQuestion in Claude Code, a numbered list elsewhere) and wait for the answer. Offer:
-  - **Update `<file>`**: the handoff this session resumed from (read through resume mode, an attached file, or one the user pointed to). Mark it as recommended when the session stayed on that file's topic.
-  - **Create a follow-up handoff linked to `<file>`**: mark it as recommended when the session resumed from a handoff and then moved to a new topic or phase.
+  - **Update `<file>`**: the handoff this session resumed from. Recommended when the session stayed on its topic.
+  - **Create a follow-up handoff linked to `<file>`**: recommended when the session resumed from a handoff and then moved to a new topic or phase.
   - **Update** one of up to 3 other recently modified handoffs whose topic matches this session's work. Show each one's title.
-  - **Create a new handoff**: mark it as recommended when this session didn't resume from a handoff.
+  - **Create a new handoff**: recommended when this session didn't resume from a handoff.
 
 ### 3. Write or update
 
@@ -106,7 +99,7 @@ Tell the user the path, whether it was created or updated, and how to resume: at
 
 ## Handoff template
 
-Use these sections in this order. Keep every section and subsection; if one has nothing, write `None` so it's clear it was considered.
+Use these sections in this order. Leave out any section or subsection that has nothing to record, and don't write `None`. Always keep **Objective** and **Exact next step**.
 
 ```markdown
 # Handoff: <task title> (sessions <first session8> → … → <latest session8>, <N> sessions)
@@ -120,7 +113,7 @@ Parent: <path to parent handoff, or none> · Related: <paths, or none> · Follow
 
 ## Background from parent
 
-For follow-up handoffs: 3–5 lines on what the parent was about and where it stood at the split, and when the parent needs to be read. Otherwise `None`.
+Follow-up handoffs only: 3–5 lines on what the parent was about and where it stood at the split, and when the parent needs to be read.
 
 ## Objective
 
@@ -168,14 +161,14 @@ The reasons behind the main choices, and the options that were rejected.
 ## Active context
 
 ### Git
-One row per repo and branch. Write `None` if the project isn't a git repo or no branch was involved.
+One row per repo and branch. Leave this section out if the project isn't a git repo or no branch was involved.
 
 | Repo | Branch | Created from, and why | Commits (hash · message) | Pushed? (ahead/behind) | PR | PR status (date checked) | Notes |
 |---|---|---|---|---|---|---|---|
 | <repo path> | <branch> | <base branch>: <reason for the branch> | `abc1234` <message> | <yes/no, +N/−N vs origin> | <link or none> | <open/approved/merged/not verified> (<YYYY-MM-DD>) | <remote commits not yet local: count, latest 5 with author; anything else> |
 
 - **Uncommitted changes:** <files, or none>
-- **Resume on:** <repo path> @ <branch>, or `none`. The next session switches to this branch (see **Git setup**).
+- **Resume on:** <repo path> @ <branch>, or `none` when no branch is needed (for example, merged and deleted). The next session switches to this branch (see **Git setup**).
 
 ### State
 Worktrees, background jobs, and other state outside git.
@@ -198,9 +191,8 @@ Relative paths, grouped by purpose (for example, changed on branch X, or referen
 
 Writing rules:
 
-- **Complete beats short.** The next session must not repeat work or re-ask questions. Still, don't copy whole files. Quote only the lines that matter.
+- **Complete beats short.** The next session must not repeat work or re-ask questions. Don't copy whole files; quote only the lines that matter.
 - **Be concrete:** IDs, commit hashes, paths, numbers, and exact names.
-- **Format for scanning:** subsections, bullets, and tables.
 - **Use absolute dates,** not "yesterday" or "today".
 - **Redact** API keys, passwords, tokens, and PII.
 
@@ -214,7 +206,7 @@ Skip it silently if the folder isn't a git repo or has no `origin`. Do it for ea
 2. **Fetch.** Run `git fetch origin`. If it fails, write "couldn't fetch, remote not checked", stay on the current branch, and continue.
 3. **Pick the branch.**
    - A handoff: the branch on its `Resume on:` line.
-   - No handoff, or its **Git** table is `None`, or `Resume on:` is `none`: the default branch. Find it with `git symbolic-ref --short refs/remotes/origin/HEAD` (drop the `origin/` prefix). If that fails, use whichever of `main`, `master`, `develop` exists on `origin`.
+   - No handoff, or it has no **Git** table, or `Resume on:` is `none`: the default branch. Find it with `git symbolic-ref --short refs/remotes/origin/HEAD` (drop the `origin/` prefix). If that fails, use whichever of `main`, `master`, `develop` exists on `origin`.
    - If the handoff's branch is gone from both local and `origin` (for example deleted after a merge), say so and use the default branch.
    - If the handoff's branch is gone from `origin` but still exists locally, use the default branch, then do step 5.
 4. **Switch and pull.** Run `git checkout <branch>`. If the branch exists only on `origin`, run `git checkout -b <branch> --track origin/<branch>`. Then run `git pull --ff-only origin <branch>`. If the pull can't fast-forward, report the divergence and don't merge or rebase.
@@ -241,5 +233,3 @@ Skip it silently if the folder isn't a git repo or has no `origin`. Do it for ea
    - **Prompt:** work on the prompt using the handoff as context. Do the **Exact next step** only if the prompt calls for it. If the prompt falls outside the file's `Scope:`, say in one line which handoff owns it, then do what the user asked.
    - **The prompt unblocks something** (for example "got edit access" or "approved and merged"): match it to its **Waiting on** row and start that row's **Then do** steps without asking again.
 6. **Don't redo settled work.** Don't re-ask answered questions or re-run evidence unless something contradicts it.
-
-A handoff attached to a new session without `/handoff resume` works the same way: the note at the top of each file tells the agent to follow these steps.
