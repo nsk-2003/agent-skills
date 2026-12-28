@@ -8,6 +8,18 @@ for example `handoff-v1.0.0`.
 
 ## handoff
 
+### [1.1.0] - 2026-12-28
+
+#### Added
+
+- **Git** table in the handoff template: branch, why it was created, commits, pushed state, PR, PR status with date checked, and a `Resume on:` line.
+- **Git setup** section: fetch `origin`, switch to the right branch, and `pull --ff-only` before work starts. It stops and asks if the working tree has uncommitted changes.
+- Resume mode now switches to the branch in the handoff. With no handoff, no git details, or a new task, it uses the default branch (`origin/HEAD`, else `main`, `master` or `develop`).
+
+#### Changed
+
+- Write mode fills the **Git** table from live git state instead of running generic checks.
+
 ### [1.0.0] - 2026-12-11
 
 #### Added

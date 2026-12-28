@@ -5,7 +5,7 @@ argument-hint: "[resume [handoff]] [optional notes or task]"
 disable-model-invocation: true
 license: MIT
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # Handoff
@@ -49,16 +49,18 @@ What to look for:
 - Evidence you gathered (command output, queries, docs, screenshots, MCP results) with its source, so the next session doesn't run it again.
 - Evidence the user pasted or showed (console output, config, plans, logs, screenshots): its key lines or values and where it came from.
 - Drafts you gave the user (replies, PR descriptions, messages) and whether they were used or posted.
-- State outside the conversation: branches, commits, whether they're pushed, PRs, uncommitted changes, worktrees, background jobs, and scratch files (with a note on whether they'll survive).
+- State outside the conversation: git details go in the **Git** table; also worktrees, background jobs, and scratch files (with a note on whether they'll survive).
 - What's pending, what's waiting on the user or someone else, and what's unverified. When the user says they're waiting on something (often in the `/handoff` message itself), record it under **Waiting on**, with any steps they listed for afterwards.
 - Dead ends, and anything earlier in the session (or in a previous handoff) that turned out to be wrong.
 - Topics discussed and the understanding built (how things connect, why choices were made), so the next session doesn't study it again.
 
-Check cheap live state, such as `git status`, the current branch, and the latest commit, instead of relying on memory. Also check the remote for every repo and branch the handoff names:
+Fill the **Git** table from live state, not from memory. Skip this if the project isn't a git repo. For every repo this session touched, and every branch the handoff names:
 
-- Run `git fetch` and compare the local branch with its remote. Record ahead or behind, and list remote commits that aren't local, with author and message (teammates often push review fixes to the user's branch).
-- If `gh` works, record each PR's status (open, approved, changes requested, merged) and the date checked. If it doesn't, mark the PR status as not verified.
+- Run `git status --porcelain`, `git branch --show-current`, and `git log` for the commits made on the branch this session. Run `git fetch origin`, then compare the branch with `origin/<branch>`: record ahead or behind, and list remote commits that aren't local, with author and message (teammates often push review fixes to the user's branch).
+- Record the base branch each branch was created from, and why it was created.
+- If `gh` works, record each PR's link, status (open, approved, changes requested, merged), and the date checked. If it doesn't, mark the PR status as not verified.
 - If the fetch fails (no VPN, no access), write "couldn't fetch, remote not checked" and carry on.
+- Set the `Resume on:` line (see the template). Use `none` when no branch is needed, for example when the branch is merged and deleted.
 
 If the user passed notes, use them to shape **Objective** and **Exact next step**. Fill in every other section anyway.
 
@@ -165,8 +167,18 @@ The reasons behind the main choices, and the options that were rejected.
 
 ## Active context
 
+### Git
+One row per repo and branch. Write `None` if the project isn't a git repo or no branch was involved.
+
+| Repo | Branch | Created from, and why | Commits (hash · message) | Pushed? (ahead/behind) | PR | PR status (date checked) | Notes |
+|---|---|---|---|---|---|---|---|
+| <repo path> | <branch> | <base branch>: <reason for the branch> | `abc1234` <message> | <yes/no, +N/−N vs origin> | <link or none> | <open/approved/merged/not verified> (<YYYY-MM-DD>) | <remote commits not yet local, with author; anything else> |
+
+- **Uncommitted changes:** <files, or none>
+- **Resume on:** <repo path> @ <branch>, or `none`. The next session switches to this branch (see **Git setup**).
+
 ### State
-Branches, commits, whether pushed, ahead or behind the remote (with remote commits not yet local), PRs with status and date checked, uncommitted changes, and worktrees.
+Worktrees, background jobs, and other state outside git.
 
 ### Evidence (don't re-run)
 Findings with their source (command, query, doc, or screenshot) and date. Include what the user pasted or showed, with its key lines or values and a source such as "pasted by user from the cloud console, <date>". Don't copy whole pastes.
@@ -192,19 +204,36 @@ Writing rules:
 - **Use absolute dates,** not "yesterday" or "today".
 - **Redact** API keys, passwords, tokens, and PII.
 
+## Git setup
+
+Get the repo onto the right branch before any work starts. Used by resume mode and by new tasks (see **Resume mode**). These are the only git actions this skill runs at the start of work; run no others.
+
+Skip it silently if the folder isn't a git repo or has no `origin`. Do it for each repo in the handoff's **Git** table; for a new task, for the current repo.
+
+1. **Check for changes.** Run `git status --porcelain`. If anything is listed, stop, show it to the user, and ask what to do. Never stash, discard, or switch branches over uncommitted changes.
+2. **Fetch.** Run `git fetch origin`. If it fails, write "couldn't fetch, remote not checked", stay on the current branch, and continue.
+3. **Pick the branch.**
+   - A handoff: the branch on its `Resume on:` line.
+   - No handoff, or its **Git** table is `None`, or `Resume on:` is `none`: the default branch. Find it with `git symbolic-ref --short refs/remotes/origin/HEAD` (drop the `origin/` prefix). If that fails, use whichever of `main`, `master`, `develop` exists on `origin`.
+   - If the handoff's branch is gone from both local and `origin` (for example deleted after a merge), say so and use the default branch.
+4. **Switch and pull.** Run `git checkout <branch>`. If the branch exists only on `origin`, run `git checkout -b <branch> --track origin/<branch>`. Then run `git pull --ff-only origin <branch>`. If the pull can't fast-forward, report the divergence and don't merge or rebase.
+5. **Report in one or two lines:** the repo, the branch, the short HEAD hash, and ahead or behind `origin`.
+
 ## Resume mode
 
 1. **Pick the handoff.**
    - If the user named one (a path, task folder, or session8), use it. A task folder means its highest-numbered handoff.
    - Otherwise, if only one task folder exists, use its highest-numbered handoff.
    - Otherwise, ask one multiple-choice question listing up to 4 handoffs, most recently updated first (recommended), each with its task folder, title, and updated date. Skip `deleted/`.
-2. **Read the whole file.** Check that live state still matches it: branch, latest commit, the files it names, and the remote branches and PRs (same checks as in write mode). Briefly point out anything that has drifted, including who pushed what since the handoff was written.
-3. **Remember the path.** A later `/handoff` in this session updates this file.
+   - **No handoff exists, or the user says this is a new task:** run **Git setup** for the current repo (default branch), then work on the user's prompt. Skip the rest of this list.
+2. **Read the whole file.**
+3. **Set up git.** Run **Git setup** for each repo in the handoff's **Git** table. Then compare the result with the table and point out anything that has drifted: commits or remote commits that aren't in the table, and who pushed what since the handoff was written. If `gh` works, refresh each PR's status. If the handoff has no git details, this step is the same as a new task: default branch, fetch, pull.
+4. **Remember the path.** A later `/handoff` in this session updates this file.
    - Read a `Parent:` or `Related:` handoff only when this file says it depends on it, or the user's prompt asks about it.
-4. **Continue.**
+5. **Continue.**
    - **No prompt:** do the **Exact next step**. If it says to ask the user something, ask it.
    - **Prompt:** work on the prompt using the handoff as context. Do the **Exact next step** only if the prompt calls for it. If the prompt falls outside the file's `Scope:`, say in one line which handoff owns it, then do what the user asked.
    - **The prompt unblocks something** (for example "got edit access" or "approved and merged"): match it to its **Waiting on** row and start that row's **Then do** steps without asking again.
-5. **Don't redo settled work.** Don't re-ask answered questions or re-run evidence unless something contradicts it.
+6. **Don't redo settled work.** Don't re-ask answered questions or re-run evidence unless something contradicts it.
 
 A handoff attached to a new session without `/handoff resume` works the same way: the note at the top of each file tells the agent to follow these steps.
