@@ -4,9 +4,9 @@ A collection of reusable [Agent Skills](https://agentskills.io) for coding agent
 
 ## Skills
 
-| Skill | Version | What it does |
-|---|---|---|
-| [handoff](skills/handoff/SKILL.md) | 1.0.0 | Write, update, or resume a handoff document so a fresh session can continue work without repeating it. |
+| Skill | What it does |
+|---|---|
+| [handoff](skills/handoff/SKILL.md) | Write, update, or resume a handoff document so a fresh session can continue work without repeating it. |
 
 ## Install
 
